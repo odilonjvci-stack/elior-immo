@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ELIOR IMMO MANAGER PRO</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#eef3fb;color:#1f2937}
+.login-page{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#061d4a,#0b3d91)}
+.login-card{background:white;width:95%;max-width:420px;padding:25px;border-radius:20px;box-shadow:0 20px 45px rgba(0,0,0,.25)}
+.login-card h2{text-align:center;color:#0b3d91}
+header{height:64px;background:#0b3d91;color:white;display:none;align-items:center;justify-content:space-between;padding:0 20px;font-weight:bold}
+.app{display:none;height:100vh}
+.sidebar{width:280px;background:#061d4a;color:white;padding:15px;overflow:auto}
+.sidebar h3{text-align:center;margin-top:0}
+.userbox{background:#123b82;padding:12px;border-radius:12px;font-size:13px;margin-bottom:12px}
+.sidebar button{width:100%;padding:13px;margin:5px 0;border:0;border-radius:10px;background:#123b82;color:white;text-align:left;cursor:pointer;font-size:14px}
+.sidebar button:hover,.sidebar button.active{background:#2563eb}
+.logout{background:#991b1b!important}
+.content{flex:1;overflow:auto;padding:20px}
+.page{display:none}
+.page.active{display:block}
+.card{background:white;border-radius:18px;padding:18px;box-shadow:0 6px 18px rgba(0,0,0,.08);margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px}
+textarea{min-height:80px}
+.action{background:#16a34a;color:white;border:0;padding:11px 16px;border-radius:10px;cursor:pointer;margin-top:12px}
+.danger{background:#dc2626;color:white;border:0;padding:7px 10px;border-radius:8px;cursor:pointer}
+.reset{background:#f97316;color:white;border:0;padding:11px 16px;border-radius:10px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:15px;font-size:13px}
+th,td{border:1px solid #e5e7eb;padding:8px;vertical-align:top}
+th{background:#0b3d91;color:white;position:sticky;top:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.stat{background:#eef4ff;padding:15px;border-radius:14px;font-weight:bold}
+.badge{display:inline-block;padding:5px 10px;border-radius:20px;background:#dbeafe;color:#0b3d91;font-size:12px}
+.top-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.small{font-size:12px;color:#64748b}
+.responsable{font-size:12px;line-height:1.5}
+.responsable b{color:#0b3d91}
+@media(max-width:850px){
+.app{flex-direction:column;height:auto}
+.sidebar{width:100%;height:auto}
+header{height:auto;flex-direction:column;gap:6px;padding:12px}
+}
+</style>
+</head>
+
+<body>
+
+<div id="loginPage" class="login-page">
+<div class="login-card">
+<h2>🏢 ELIOR IMMO MANAGER</h2>
+<p style="text-align:center">Connexion sécurisée en ligne</p>
+<input id="loginUsername" placeholder="Nom utilisateur">
+<br><br>
+<input id="loginPassword" type="password" placeholder="Mot de passe">
+<br><br>
+<button class="action" style="width:100%" onclick="login()">Se connecter</button>
+<p id="loginError" style="color:red;text-align:center"></p>
+<p class="small" style="text-align:center">Admin par défaut : admin / 1234</p>
+</div>
+</div>
+
+<header id="mainHeader">
+<div>🏢 ELIOR IMMO MANAGER PRO</div>
+<div><span id="onlineStatus">🔄 Connexion...</span></div>
+</header>
+
+<div id="app" class="app">
+
+<div class="sidebar">
+<h3>MENU</h3>
+
+<div class="userbox">
+Connecté : <b id="currentUserName"></b><br>
+Identifiant : <b id="currentUsername"></b><br>
+Rôle : <b id="currentUserRole"></b>
+</div>
+
+<button onclick="showPage('dashboard',this)">📊 Tableau de bord</button>
+<button onclick="showPage('biens',this)">🏠 Biens immobiliers</button>
+<button onclick="showPage('locataires',this)">👤 Locataires</button>
+<button onclick="showPage('loyers',this)">💰 Loyers</button>
+<button onclick="showPage('terrains',this)">🌍 Terrains</button>
+<button onclick="showPage('clients',this)">🧑 Clients / Prospects</button>
+<button onclick="showPage('proprietaires',this)">👔 Propriétaires</button>
+<button onclick="showPage('ventes',this)">📄 Ventes</button>
+<button onclick="showPage('documents',this)">📁 Documents</button>
+<button onclick="showPage('parametres',this)">⚙️ Paramètres</button>
+<button class="logout" onclick="logout()">🚪 Déconnexion</button>
+</div>
+
+<div class="content">
+
+<div id="dashboard" class="page active">
+<div class="card">
+<div class="top-title">
+<h2>📊 Tableau de bord</h2>
+<span class="badge">Stockage en ligne Firebase</span>
+</div>
+
+<div class="stats">
+<div class="stat">Biens : <span id="statBiens">0</span></div>
+<div class="stat">Biens disponibles : <span id="statBiensDispo">0</span></div>
+<div class="stat">Biens loués : <span id="statBiensLoues">0</span></div>
+<div class="stat">Biens vendus : <span id="statBiensVendus">0</span></div>
+<div class="stat">Locataires : <span id="statLocataires">0</span></div>
+<div class="stat">Terrains : <span id="statTerrains">0</span></div>
+<div class="stat">Clients : <span id="statClients">0</span></div>
+<div class="stat">Propriétaires : <span id="statProprietaires">0</span></div>
+<div class="stat">Loyers encaissés : <span id="statLoyers">0</span> FCFA</div>
+<div class="stat">Impayés / restes : <span id="statImpayes">0</span> FCFA</div>
+<div class="stat">Ventes réalisées : <span id="statVentes">0</span> FCFA</div>
+<div class="stat">Commissions : <span id="statCommissions">0</span> FCFA</div>
+</div>
+</div>
+</div>
+
+<div id="biens" class="page"></div>
+<div id="locataires" class="page"></div>
+<div id="loyers" class="page"></div>
+<div id="terrains" class="page"></div>
+<div id="clients" class="page"></div>
+<div id="proprietaires" class="page"></div>
+<div id="ventes" class="page"></div>
+<div id="documents" class="page"></div>
+<div id="parametres" class="page"></div>
+
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyB39sIFbUwGkgpCpM27SLOzS_5BizFTcyA",
+  authDomain: "eliorgroup-8b646.firebaseapp.com",
+  databaseURL: "https://eliorgroup-8b646-default-rtdb.firebaseio.com",
+  projectId: "eliorgroup-8b646",
+  storageBucket: "eliorgroup-8b646.firebasestorage.app",
+  messagingSenderId: "399339633956",
+  appId: "1:399339633956:web:7ffa6dba80d5dce4e147b1"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+const modules = {
+biens:{
+titre:"🏠 Gestion des biens immobiliers",
+champs:["Nom du bien","Type du bien","Localisation","Prix / Loyer mensuel","Statut","Nombre de pièces","Superficie","Propriétaire","Téléphone propriétaire","Commission agence","Description","Photo / lien image","Documents liés"]
+},
+locataires:{
+titre:"👤 Gestion des locataires",
+champs:["Nom complet","Téléphone","Pièce d’identité","Bien occupé","Montant du loyer","Caution versée","Date d’entrée","Date fin contrat","Statut","Observations"]
+},
+loyers:{
+titre:"💰 Gestion des loyers",
+champs:["Locataire","Téléphone","Bien concerné","Montant du loyer","Mois payé","Année","Montant payé","Reste à payer","Mode de paiement","Date paiement","Statut","Numéro reçu"]
+},
+terrains:{
+titre:"🌍 Gestion des terrains",
+champs:["Localisation","Superficie","Prix de vente","Statut","Propriétaire","Téléphone propriétaire","Type de document","Client intéressé","Commission agence","Description"]
+},
+clients:{
+titre:"🧑 Gestion des clients / prospects",
+champs:["Nom complet","Téléphone","Type de recherche","Budget","Localisation souhaitée","Statut","Commercial chargé","Observation"]
+},
+proprietaires:{
+titre:"👔 Gestion des propriétaires",
+champs:["Nom complet","Téléphone","Type de bien confié","Nombre de biens confiés","Montant à reverser","Commission agence","Date de contrat","Observations"]
+},
+ventes:{
+titre:"📄 Gestion des ventes",
+champs:["Type de vente","Bien vendu","Client acheteur","Propriétaire","Montant vente","Commission agence","Montant reversé propriétaire","Date vente","Statut","Documents de vente"]
+},
+documents:{
+titre:"📁 Gestion des documents / dossiers",
+champs:["Nom du dossier","Type de document","Personne concernée","Bien concerné","Date d’ajout","Description","Fichier / lien document"]
+},
+parametres:{
+titre:"⚙️ Paramètres de l’entreprise",
+champs:["Nom entreprise","Téléphone","Email","Adresse","Administrateur","Devise","Taux commission par défaut"]
+}
+};
+
+let data = {};
+let users = [];
+let currentUser = JSON.parse(localStorage.getItem("eliorCurrentUserOnline")) || null;
+let listenersStarted = false;
+
+Object.keys(modules).forEach(id=>data[id]=[]);
+
+function setOnlineStatus(text){
+document.getElementById("onlineStatus").innerText=text;
+}
+
+async function initDefaultAdmin(){
+const snap = await db.collection("users").where("username","==","admin").get();
+if(snap.empty){
+await db.collection("users").add({
+nom:"Administrateur",
+username:"admin",
+password:"1234",
+role:"Admin",
+createdAt:new Date().toISOString()
+});
+}
+}
+
+async function loadUsers(){
+const snap = await db.collection("users").get();
+users = [];
+snap.forEach(doc=>users.push({id:doc.id,...doc.data()}));
+}
+
+async function login(){
+try{
+document.getElementById("loginError").innerText="";
+let username=document.getElementById("loginUsername").value.trim();
+let password=document.getElementById("loginPassword").value.trim();
+
+await initDefaultAdmin();
+await loadUsers();
+
+let user=users.find(u=>u.username===username && u.password===password);
+
+if(!user){
+document.getElementById("loginError").innerText="Identifiants incorrects";
+return;
+}
+
+currentUser=user;
+localStorage.setItem("eliorCurrentUserOnline",JSON.stringify(currentUser));
+openApp();
+}catch(e){
+document.getElementById("loginError").innerText="Erreur Firebase. Vérifie ta configuration.";
+console.error(e);
+}
+}
+
+function logout(){
+localStorage.removeItem("eliorCurrentUserOnline");
+currentUser=null;
+location.reload();
+}
+
+function isAdmin(){return currentUser && currentUser.role==="Admin"}
+function isDirecteur(){return currentUser && currentUser.role==="Directeur"}
+function isAgent(){return currentUser && currentUser.role==="Agent"}
+function canDelete(){return isAdmin()}
+function canCreateUsers(){return isAdmin()}
+function canReset(){return isAdmin()}
+
+function openApp(){
+document.getElementById("loginPage").style.display="none";
+document.getElementById("mainHeader").style.display="flex";
+document.getElementById("app").style.display="flex";
+document.getElementById("currentUserName").innerText=currentUser.nom || currentUser.username;
+document.getElementById("currentUsername").innerText=currentUser.username || "";
+document.getElementById("currentUserRole").innerText=currentUser.role;
+startListeners();
+}
+
+function startListeners(){
+if(listenersStarted) return;
+listenersStarted = true;
+
+setOnlineStatus("🟢 En ligne");
+
+Object.keys(modules).forEach(module=>{
+db.collection(module).orderBy("createdAt","desc").onSnapshot(snapshot=>{
+data[module]=[];
+snapshot.forEach(doc=>{
+data[module].push({id:doc.id,...doc.data()});
+});
+refreshAllModules();
+updateStats();
+},err=>{
+console.error(err);
+setOnlineStatus("🔴 Erreur connexion");
+});
+});
+
+db.collection("users").onSnapshot(snapshot=>{
+users=[];
+snapshot.forEach(doc=>users.push({id:doc.id,...doc.data()}));
+createParametresExtras();
+});
+}
+
+function showPage(id,btn){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll(".sidebar button").forEach(b=>b.classList.remove("active"));
+if(btn) btn.classList.add("active");
+updateStats();
+}
+
+function unique(array){
+return [...new Set(array.filter(x=>x && String(x).trim()!==""))];
+}
+
+function money(value){
+return Number(value || 0).toLocaleString();
+}
+
+function getBiensOptions(){
+return data.biens.map(b=>{
+let nom=b["Nom du bien"] || "Bien sans nom";
+let loc=b["Localisation"] || "";
+return `${nom}${loc ? " - " + loc : ""}`;
+});
+}
+
+function getLocatairesOptions(){
+return data.locataires.map(l=>{
+let nom=l["Nom complet"] || "Locataire sans nom";
+let tel=l["Téléphone"] || "";
+return `${nom}${tel ? " - " + tel : ""}`;
+});
+}
+
+function getLocatairesNames(){
+return data.locataires.map(l=>l["Nom complet"]).filter(Boolean);
+}
+
+function getProprietairesOptions(){
+return data.proprietaires.map(p=>{
+let nom=p["Nom complet"] || "Propriétaire sans nom";
+let tel=p["Téléphone"] || "";
+return `${nom}${tel ? " - " + tel : ""}`;
+});
+}
+
+function getClientsOptions(){
+return data.clients.map(c=>{
+let nom=c["Nom complet"] || "Client sans nom";
+let tel=c["Téléphone"] || "";
+return `${nom}${tel ? " - " + tel : ""}`;
+});
+}
+
+function selectField(id,index,label,options,onchange=""){
+return `<select id="${id}_${index}" ${onchange}>
+<option value="">${label}</option>
+${unique(options).map(o=>`<option>${o}</option>`).join("")}
+</select>`;
+}
+
+function createFilters(id){
+let types=unique([
+...data[id].map(x=>x["Type du bien"]),
+...data[id].map(x=>x["Type de vente"]),
+...data[id].map(x=>x["Type de recherche"]),
+...data[id].map(x=>x["Type de document"]),
+...data[id].map(x=>x["Type de bien confié"]),
+"Maison","Appartement","Villa","Terrain","Immeuble","Résidence","Magasin","Bureau"
+]);
+
+let statuts=unique([
+...data[id].map(x=>x["Statut"]),
+"Disponible","Loué","Vendu","Réservé","Actif","Parti","En retard",
+"Payé","Partiel","Impayé","Prospect","Intéressé","Négociation","Conclu","Perdu","Annulé"
+]);
+
+let personnes=unique([
+...getLocatairesOptions(),
+...getClientsOptions(),
+...getProprietairesOptions(),
+...data[id].map(x=>x["Locataire"]),
+...data[id].map(x=>x["Client acheteur"]),
+...data[id].map(x=>x["Client intéressé"]),
+...data[id].map(x=>x["Propriétaire"]),
+...data[id].map(x=>x["Personne concernée"])
+]);
+
+let localisations=unique([
+...data.biens.map(x=>x["Localisation"]),
+...data.terrains.map(x=>x["Localisation"]),
+...data.clients.map(x=>x["Localisation souhaitée"]),
+...data[id].map(x=>x["Localisation"]),
+...data[id].map(x=>x["Localisation souhaitée"])
+]);
+
+let annees=unique([
+...data.loyers.map(x=>x["Année"]),
+...data[id].map(x=>x["Année"])
+]);
+
+let responsables=unique([
+...data[id].map(x=>x["Créé par"]),
+...data[id].map(x=>x["Nom utilisateur"]),
+...data[id].map(x=>x.agent)
+]);
+
+return `
+<h3>🔎 Filtres</h3>
+<div class="grid">
+<input id="search_${id}" placeholder="Recherche générale..." oninput="renderTable('${id}')">
+
+<select id="filterType_${id}" onchange="renderTable('${id}')">
+<option value="">Type</option>
+${types.map(x=>`<option>${x}</option>`).join("")}
+</select>
+
+<select id="filterStatut_${id}" onchange="renderTable('${id}')">
+<option value="">Statut</option>
+${statuts.map(x=>`<option>${x}</option>`).join("")}
+</select>
+
+<select id="filterPersonne_${id}" onchange="renderTable('${id}')">
+<option value="">Client / Locataire / Propriétaire</option>
+${personnes.map(x=>`<option>${x}</option>`).join("")}
+</select>
+
+<select id="filterLocalisation_${id}" onchange="renderTable('${id}')">
+<option value="">Localisation</option>
+${localisations.map(x=>`<option>${x}</option>`).join("")}
+</select>
+
+<select id="filterMois_${id}" onchange="renderTable('${id}')">
+<option value="">Mois</option>
+<option>Janvier</option><option>Février</option><option>Mars</option><option>Avril</option>
+<option>Mai</option><option>Juin</option><option>Juillet</option><option>Août</option>
+<option>Septembre</option><option>Octobre</option><option>Novembre</option><option>Décembre</option>
+</select>
+
+<select id="filterAnnee_${id}" onchange="renderTable('${id}')">
+<option value="">Année</option>
+${annees.map(x=>`<option>${x}</option>`).join("")}
+<option>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option>
+</select>
+
+<select id="filterResponsable_${id}" onchange="renderTable('${id}')">
+<option value="">Responsable / Agent</option>
+${responsables.map(x=>`<option>${x}</option>`).join("")}
+</select>
+</div>`;
+}
+
+function createInput(id,c,i){
+let lower=c.toLowerCase();
+
+if(id==="loyers" && c==="Locataire"){
+return selectField(id,i,c,getLocatairesNames(),`onchange="autoFillLoyer(this.value)"`);
+}
+
+if(id==="loyers" && (c==="Téléphone" || c==="Bien concerné" || c==="Montant du loyer")){
+return `<input id="${id}_${i}" placeholder="${c}" readonly>`;
+}
+
+if(id==="loyers" && c==="Montant payé"){
+return `<input id="${id}_${i}" placeholder="${c}" oninput="calculerResteLoyer()">`;
+}
+
+if(id==="loyers" && c==="Reste à payer"){
+return `<input id="${id}_${i}" placeholder="${c}" readonly>`;
+}
+
+if(c==="Bien occupé" || c==="Bien concerné" || c==="Bien vendu"){
+return selectField(id,i,c,getBiensOptions());
+}
+
+if(c==="Propriétaire"){
+return selectField(id,i,c,getProprietairesOptions());
+}
+
+if(c==="Client acheteur" || c==="Client intéressé" || c==="Personne concernée"){
+return selectField(id,i,c,[...getClientsOptions(),...getLocatairesOptions(),...getProprietairesOptions()]);
+}
+
+if(lower.includes("statut")){
+return `<select id="${id}_${i}">
+<option value="">${c}</option>
+<option>Disponible</option><option>Loué</option><option>Vendu</option><option>Réservé</option>
+<option>Actif</option><option>Parti</option><option>En retard</option>
+<option>Payé</option><option>Partiel</option><option>Impayé</option>
+<option>Prospect</option><option>Intéressé</option><option>Négociation</option>
+<option>Conclu</option><option>Perdu</option><option>Annulé</option>
+</select>`;
+}
+
+if(lower.includes("type du bien")){
+return `<select id="${id}_${i}">
+<option value="">${c}</option>
+<option>Maison</option><option>Appartement</option><option>Villa</option><option>Résidence</option>
+<option>Immeuble</option><option>Magasin</option><option>Bureau</option><option>Terrain</option>
+</select>`;
+}
+
+if(lower.includes("mode de paiement")){
+return `<select id="${id}_${i}">
+<option value="">${c}</option>
+<option>Cash</option><option>Orange Money</option><option>Wave</option>
+<option>MTN Money</option><option>Moov Money</option><option>Virement bancaire</option><option>Chèque</option>
+</select>`;
+}
+
+if(lower.includes("type de recherche")){
+return `<select id="${id}_${i}">
+<option value="">${c}</option>
+<option>Location maison</option><option>Location appartement</option><option>Résidence meublée</option>
+<option>Achat terrain</option><option>Achat maison</option><option>Achat immeuble</option>
+</select>`;
+}
+
+if(lower.includes("type de document")){
+return `<select id="${id}_${i}">
+<option value="">${c}</option>
+<option>ACD</option><option>Attestation villageoise</option><option>Lettre d’attribution</option>
+<option>Plan de terrain</option><option>Contrat de bail</option><option>Reçu de paiement</option>
+<option>CNI</option><option>Décharge</option><option>Contrat de vente</option>
+</select>`;
+}
+
+if(lower.includes("type de vente")){
+return `<select id="${id}_${i}">
+<option value="">${c}</option>
+<option>Terrain</option><option>Maison</option><option>Immeuble</option><option>Villa</option><option>Appartement</option>
+</select>`;
+}
+
+if(c==="Mois payé"){
+return `<select id="${id}_${i}">
+<option value="">${c}</option>
+<option>Janvier</option><option>Février</option><option>Mars</option><option>Avril</option>
+<option>Mai</option><option>Juin</option><option>Juillet</option><option>Août</option>
+<option>Septembre</option><option>Octobre</option><option>Novembre</option><option>Décembre</option>
+</select>`;
+}
+
+if(c==="Année"){
+return `<select id="${id}_${i}">
+<option value="">${c}</option>
+<option>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option>
+</select>`;
+}
+
+if(lower.includes("date")){
+return `<input type="date" id="${id}_${i}" placeholder="${c}">`;
+}
+
+if(lower.includes("description") || lower.includes("observation") || lower.includes("documents") || lower.includes("fichier")){
+return `<textarea id="${id}_${i}" placeholder="${c}"></textarea>`;
+}
+
+return `<input id="${id}_${i}" placeholder="${c}">`;
+}
+
+function createModule(id){
+const mod=modules[id];
+const page=document.getElementById(id);
+
+let html=`
+<div class="card">
+<div class="top-title">
+<h2>${mod.titre}</h2>
+<span class="badge">${data[id].length} dossier(s)</span>
+</div>
+
+${createFilters(id)}
+
+<br>
+
+<h3>➕ Nouveau dossier</h3>
+<div class="grid">`;
+
+mod.champs.forEach((c,i)=>{
+html += createInput(id,c,i);
+});
+
+html += `
+</div>
+<button class="action" onclick="addItem('${id}')">Ajouter au dossier</button>
+</div>
+
+<div class="card">
+<h3>📋 Liste des dossiers</h3>
+<div style="overflow:auto;max-height:520px">
+<table>
+<thead>
+<tr>
+${mod.champs.map(c=>`<th>${c}</th>`).join("")}
+<th>Responsable</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="table_${id}"></tbody>
+</table>
+</div>
+</div>`;
+
+page.innerHTML = html;
+}
+
+function refreshAllModules(){
+Object.keys(modules).forEach(id=>{
+createModule(id);
+renderTable(id);
+});
+createParametresExtras();
+}
+
+async function addItem(id){
+try{
+const mod=modules[id];
+let item={};
+
+mod.champs.forEach((c,i)=>{
+item[c]=document.getElementById(`${id}_${i}`).value;
+});
+
+item["Créé par"] = currentUser ? (currentUser.nom || currentUser.username) : "Utilisateur inconnu";
+item["Nom utilisateur"] = currentUser ? currentUser.username : "";
+item["Rôle utilisateur"] = currentUser ? currentUser.role : "";
+item["Date création"] = new Date().toLocaleString();
+
+item.agent = item["Créé par"];
+item.role = item["Rôle utilisateur"];
+item.createdAt = new Date().toISOString();
+item.createdAtText = item["Date création"];
+
+await db.collection(id).add(item);
+showPage(id);
+}catch(e){
+alert("Erreur lors de l'enregistrement en ligne.");
+console.error(e);
+}
+}
+
+function renderTable(id){
+const tbody=document.getElementById(`table_${id}`);
+if(!tbody) return;
+
+const mod=modules[id];
+
+const search=document.getElementById(`search_${id}`)?.value.toLowerCase() || "";
+const type=document.getElementById(`filterType_${id}`)?.value.toLowerCase() || "";
+const statut=document.getElementById(`filterStatut_${id}`)?.value.toLowerCase() || "";
+const personne=document.getElementById(`filterPersonne_${id}`)?.value.toLowerCase() || "";
+const localisation=document.getElementById(`filterLocalisation_${id}`)?.value.toLowerCase() || "";
+const mois=document.getElementById(`filterMois_${id}`)?.value.toLowerCase() || "";
+const annee=document.getElementById(`filterAnnee_${id}`)?.value.toLowerCase() || "";
+const responsable=document.getElementById(`filterResponsable_${id}`)?.value.toLowerCase() || "";
+
+tbody.innerHTML="";
+
+data[id].forEach((item)=>{
+let values=Object.values(item).join(" ").toLowerCase();
+
+if(
+values.includes(search) &&
+(type==="" || values.includes(type)) &&
+(statut==="" || values.includes(statut)) &&
+(personne==="" || values.includes(personne)) &&
+(localisation==="" || values.includes(localisation)) &&
+(mois==="" || values.includes(mois)) &&
+(annee==="" || values.includes(annee)) &&
+(responsable==="" || values.includes(responsable))
+){
+tbody.innerHTML += `
+<tr>
+${mod.champs.map(c=>`<td>${item[c] || ""}</td>`).join("")}
+<td class="responsable">
+<b>${item["Créé par"] || item.agent || ""}</b><br>
+Identifiant : ${item["Nom utilisateur"] || ""}<br>
+Rôle : ${item["Rôle utilisateur"] || item.role || ""}<br>
+Date : ${item["Date création"] || item.createdAtText || ""}
+</td>
+<td>${canDelete() ? `<button class="danger" onclick="deleteItem('${id}','${item.id}')">Supprimer</button>` : "Non autorisé"}</td>
+</tr>`;
+}
+});
+}
+
+async function deleteItem(id,docId){
+if(!canDelete()){
+alert("Action réservée à l'Admin.");
+return;
+}
+
+if(confirm("Voulez-vous vraiment supprimer ce dossier ?")){
+await db.collection(id).doc(docId).delete();
+}
+}
+
+function autoFillLoyer(nomLocataire){
+if(!nomLocataire) return;
+
+let locataire=data.locataires.find(l=>l["Nom complet"]===nomLocataire);
+if(!locataire) return;
+
+document.getElementById("loyers_1").value=locataire["Téléphone"] || "";
+document.getElementById("loyers_2").value=locataire["Bien occupé"] || "";
+document.getElementById("loyers_3").value=locataire["Montant du loyer"] || "";
+document.getElementById("loyers_10").value=locataire["Statut"] || "";
+
+calculerResteLoyer();
+}
+
+function calculerResteLoyer(){
+let montantLoyer=Number(document.getElementById("loyers_3")?.value || 0);
+let montantPaye=Number(document.getElementById("loyers_6")?.value || 0);
+let reste=montantLoyer-montantPaye;
+
+if(reste<0) reste=0;
+
+let resteInput=document.getElementById("loyers_7");
+let statutInput=document.getElementById("loyers_10");
+
+if(resteInput) resteInput.value=reste;
+
+if(statutInput){
+if(montantPaye===0){
+statutInput.value="Impayé";
+}else if(montantPaye<montantLoyer){
+statutInput.value="Partiel";
+}else{
+statutInput.value="Payé";
+}
+}
+}
+
+function updateStats(){
+document.getElementById("statBiens").innerText=data.biens.length;
+document.getElementById("statLocataires").innerText=data.locataires.length;
+document.getElementById("statTerrains").innerText=data.terrains.length;
+document.getElementById("statClients").innerText=data.clients.length;
+document.getElementById("statProprietaires").innerText=data.proprietaires.length;
+
+let biensDispo=data.biens.filter(x=>String(x["Statut"]||"").toLowerCase().includes("disponible")).length;
+let biensLoues=data.biens.filter(x=>String(x["Statut"]||"").toLowerCase().includes("loué")).length;
+let biensVendus=data.biens.filter(x=>String(x["Statut"]||"").toLowerCase().includes("vendu")).length;
+
+document.getElementById("statBiensDispo").innerText=biensDispo;
+document.getElementById("statBiensLoues").innerText=biensLoues;
+document.getElementById("statBiensVendus").innerText=biensVendus;
+
+let loyers=data.loyers.reduce((s,x)=>s+Number(x["Montant payé"]||0),0);
+let impayes=data.loyers.reduce((s,x)=>s+Number(x["Reste à payer"]||0),0);
+let ventes=data.ventes.reduce((s,x)=>s+Number(x["Montant vente"]||0),0);
+
+let commissionsVentes=data.ventes.reduce((s,x)=>s+Number(x["Commission agence"]||0),0);
+let commissionsTerrains=data.terrains.reduce((s,x)=>s+Number(x["Commission agence"]||0),0);
+let commissionsBiens=data.biens.reduce((s,x)=>s+Number(x["Commission agence"]||0),0);
+let commissionsProprio=data.proprietaires.reduce((s,x)=>s+Number(x["Commission agence"]||0),0);
+
+document.getElementById("statLoyers").innerText=money(loyers);
+document.getElementById("statImpayes").innerText=money(impayes);
+document.getElementById("statVentes").innerText=money(ventes);
+document.getElementById("statCommissions").innerText=money(commissionsVentes+commissionsTerrains+commissionsBiens+commissionsProprio);
+}
+
+function createParametresExtras(){
+let page=document.getElementById("parametres");
+page.innerHTML="";
+
+let html=`
+<div class="card">
+<div class="top-title">
+<h2>⚙️ Paramètres de l’entreprise</h2>
+<span class="badge">Administration</span>
+</div>
+
+<h3>🏢 Informations de l’entreprise</h3>
+<div class="grid">
+<input id="entrepriseNom" placeholder="Nom entreprise">
+<input id="entrepriseTel" placeholder="Téléphone">
+<input id="entrepriseEmail" placeholder="Email">
+<input id="entrepriseAdresse" placeholder="Adresse">
+<input id="entrepriseDevise" placeholder="Devise" value="FCFA">
+<input id="entrepriseCommission" placeholder="Taux commission par défaut">
+</div>
+<button class="action" onclick="saveEntreprise()">Enregistrer les paramètres</button>
+</div>
+
+<div class="card">
+<h3>👥 Comptes utilisateurs</h3>
+<p><b>Admin :</b> accès total + création de comptes + suppression.</p>
+<p><b>Directeur :</b> consultation, ajout et suivi des statistiques.</p>
+<p><b>Agent :</b> ajout de dossiers, consultation, sans suppression.</p>
+
+${canCreateUsers() ? `
+<div class="grid">
+<input id="newNom" placeholder="Nom complet">
+<input id="newUsername" placeholder="Nom utilisateur">
+<input id="newPassword" type="password" placeholder="Mot de passe">
+<select id="newRole">
+<option value="">Rôle</option>
+<option>Agent</option>
+<option>Directeur</option>
+<option>Admin</option>
+</select>
+</div>
+<button class="action" onclick="createUser()">Créer le compte</button>` : `<p style="color:red">Création de comptes réservée à l’Admin.</p>`}
+
+<table>
+<thead>
+<tr><th>Nom</th><th>Utilisateur</th><th>Rôle</th><th>Action</th></tr>
+</thead>
+<tbody>
+${users.map(u=>`
+<tr>
+<td>${u.nom || ""}</td>
+<td>${u.username || ""}</td>
+<td>${u.role || ""}</td>
+<td>${canCreateUsers() && u.username!=="admin" ? `<button class="danger" onclick="deleteUser('${u.id}')">Supprimer</button>` : ""}</td>
+</tr>`).join("")}
+</tbody>
+</table>
+</div>
+
+<div class="card">
+<h3>🧹 Réinitialisation</h3>
+<p>Cette action supprime toutes les données immobilières en ligne.</p>
+${canReset() ? `<button class="reset" onclick="resetAllData()">Réinitialiser toutes les données</button>` : `<p style="color:red">Réinitialisation réservée à l’Admin.</p>`}
+</div>`;
+
+page.innerHTML=html;
+}
+
+async function saveEntreprise(){
+let item={
+"Nom entreprise":document.getElementById("entrepriseNom").value,
+"Téléphone":document.getElementById("entrepriseTel").value,
+"Email":document.getElementById("entrepriseEmail").value,
+"Adresse":document.getElementById("entrepriseAdresse").value,
+"Devise":document.getElementById("entrepriseDevise").value,
+"Taux commission par défaut":document.getElementById("entrepriseCommission").value,
+updatedAt:new Date().toISOString()
+};
+
+await db.collection("parametres").doc("entreprise").set(item);
+alert("Paramètres enregistrés.");
+}
+
+async function createUser(){
+if(!canCreateUsers()){
+alert("Action réservée à l'Admin.");
+return;
+}
+
+let nom=document.getElementById("newNom").value.trim();
+let username=document.getElementById("newUsername").value.trim();
+let password=document.getElementById("newPassword").value.trim();
+let role=document.getElementById("newRole").value;
+
+if(!nom || !username || !password || !role){
+alert("Remplis tous les champs.");
+return;
+}
+
+if(users.some(u=>u.username===username)){
+alert("Ce nom utilisateur existe déjà.");
+return;
+}
+
+await db.collection("users").add({
+nom:nom,
+username:username,
+password:password,
+role:role,
+createdAt:new Date().toISOString()
+});
+
+alert("Compte créé avec succès.");
+}
+
+async function deleteUser(id){
+if(!canCreateUsers()){
+alert("Action réservée à l'Admin.");
+return;
+}
+
+if(confirm("Supprimer ce compte ?")){
+await db.collection("users").doc(id).delete();
+}
+}
+
+async function resetAllData(){
+if(!canReset()){
+alert("Action réservée à l'Admin.");
+return;
+}
+
+if(!confirm("Attention : toutes les données seront supprimées en ligne. Continuer ?")) return;
+
+for(const module of Object.keys(modules)){
+const snap = await db.collection(module).get();
+const batch = db.batch();
+snap.forEach(doc=>batch.delete(doc.ref));
+await batch.commit();
+}
+
+alert("Données supprimées.");
+}
+
+async function boot(){
+try{
+await initDefaultAdmin();
+await loadUsers();
+
+if(currentUser){
+openApp();
+}else{
+setOnlineStatus("🟢 Prêt");
+}
+}catch(e){
+console.error(e);
+setOnlineStatus("🔴 Firebase non configuré");
+}
+}
+
+boot();
+</script>
+
+</body>
+</html>
